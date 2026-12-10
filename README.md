@@ -77,14 +77,31 @@ flowchart LR
 - **Unknown stays unknown.** A blank cell becomes NULL, never 0. A plan whose ads aren't stated is left out of "ad-free", not assumed ad-free.
 - **Tested and enforced.** 200+ tests (Python + JavaScript) cover the data rules, every calculation and the picker's edge cases, and run in CI on Python 3.11 and 3.13 for every pull request.
 
+## What I learned
+
+- **Data trust was harder than code.** Many official pages don't state screens, devices or languages, so 36 of the 54 plans have no screen count. I left those blank, tracked them in [`TODO_verify.md`](data/TODO_verify.md), and made the analysis and the picker treat unknown as unknown, never as 0 or "yes".
+- **Disagreement should be visible, not averaged away.** Every subscriber figure is labelled with what it measures and how credible its source is, so the 180M-300M JioHotstar range is shown as a range with its sources.
+- **CI on Linux can miss Windows-only bugs.** `run_analysis.py` crashed on a default Windows terminal when it printed the rupee sign, but CI runs on Linux, where the console handles UTF-8, so it never saw the crash. A regression test now runs the script under a legacy Windows console encoding.
+
+## Full-stack version: Angular + ASP.NET Core picker
+
+<p align="center">
+  <img src="docs/screenshots/v2-picker.png" width="70%" alt="The Angular picker: 2 screens, ₹500 budget, ads fine, TV, live cricket and Hindi selected, with JioHotstar Super at ₹91.58 a month as the best match">
+</p>
+
+The family plan picker is also built as a small full-stack app in [`app/`](app/). An **ASP.NET Core 8** API (`GET /api/picker/options`, `POST /api/picker`) applies the picker rules in C#, and an **Angular 21** client sends the family's needs and shows the cheapest combination. Both read the same exported `dashboard/data/*.json` as the static dashboard, so the prices cannot drift apart. The screenshot shows the same family as above (Hindi, live cricket, 2 screens, TV, ₹500).
+
+- **Tests:** 4 xUnit tests for the API and 2 Angular tests. CI runs them as separate jobs (`dotnet test`, and Angular build + tests).
+- **Known limits:** the interface is deliberately plain (platform ids are shown as-is), the client calls the API at `http://localhost:5235` (set in `app/client/src/app/app.ts`), and there is no deployed demo. The static dashboard above is the polished version.
+
 ## The data
 
 | File | Rows | What |
 |---|---|---|
 | [`platforms.csv`](data/platforms.csv) | 9 | Netflix, Prime Video, JioHotstar, SonyLIV, ZEE5, Aha, Hoichoi, Sun NXT, Planet Marathi |
-| [`prices.csv`](data/prices.csv) | 48 | Current plans for 7 platforms, from official plan pages only |
+| [`prices.csv`](data/prices.csv) | 54 | Current plans for 8 platforms (Netflix, Prime Video, JioHotstar, SonyLIV, ZEE5, Aha, Hoichoi, Sun NXT), from official plan pages only |
 | [`bundles.csv`](data/bundles.csv) | 21 | Jio, Airtel and Vi plans that include OTT apps, from the providers' own pages |
-| [`subscribers.csv`](data/subscribers.csv) | 19 | Subscriber / audience figures from 10 sources, each labelled with **what it measures** (7 metric types) and **source credibility** |
+| [`subscribers.csv`](data/subscribers.csv) | 19 | Subscriber / audience figures from 11 sources (8 organisations), each labelled with **what it measures** (7 metric types) and **source credibility** |
 
 Columns and rules: [data dictionary](data/DATA_DICTIONARY.md). Original readings: [`data/raw/`](data/raw/).
 
@@ -106,7 +123,7 @@ Columns and rules: [data dictionary](data/DATA_DICTIONARY.md). Original readings
 
 - **A snapshot of prices.** Plans were checked on 23–24 Nov 2026 and change often. Telecom prices are for one circle (Maharashtra & Goa).
 - **Gaps:** no verified prices yet for **Planet Marathi** or **JioHotstar's Mobile plan** (not on the web plans page), and Tata Play Binge plans sit behind a login. Bundles are compared only with the same tier bought separately, so only 2 of 21 are comparable today; the JioHotstar Mobile price (app only) would unlock 5 more.
-- **Many plan details aren't stated** on official pages: screens at once (36 of 48 plans), supported devices, and the content languages of SonyLIV and ZEE5. Live cricket is verified only for JioHotstar and SonyLIV. These are left blank, which limits the per-screen comparison and the picker.
+- **Many plan details aren't stated** on official pages: screens at once (36 of 54 plans), supported devices, and the content languages of SonyLIV and ZEE5. Live cricket is verified only for JioHotstar and SonyLIV. These are left blank, which limits the per-screen comparison and the picker.
 - **Some subscriber figures are second-hand:** HSBC via an entertainment site with no report date; Netflix's 16M via a podcast transcript. Each row says so in `notes`.
 - **Not every value has been checked by hand yet.** Rows collected through AI-assisted browsing say so in `notes`. See [`TODO_verify.md`](data/TODO_verify.md) for everything still open.
 
@@ -147,9 +164,9 @@ docs/          screenshots, resume bullets, LinkedIn draft
 ## Tech stack
 
 Python (pandas, sqlite3) · SQL (SQLite, window functions, CTEs) · Jupyter + matplotlib · HTML/CSS/vanilla JavaScript + Chart.js · pytest + Node test runner · GitHub Actions.
-The v2 family picker is available in [app/](app/) using Angular + ASP.NET Core.
+The family picker is also available as an Angular + ASP.NET Core app (see [Full-stack version](#full-stack-version-angular--aspnet-core-picker)).
 
-Run the v2 picker locally:
+Run the v2 picker locally (from a checkout of this repo, because the API reads `dashboard/data/`):
 
 ```bash
 # ASP.NET Core API

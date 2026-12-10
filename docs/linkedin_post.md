@@ -17,7 +17,7 @@ None of these is wrong. They count different things.
 It gets stranger for a single platform. JioHotstar's "paying subscribers" range from 180M to 300M depending on who you ask: the company, a research firm or a broker.
 
 So I built a data project around it:
-📊 A dataset of 48 OTT plans, 21 telecom bundles and 19 subscriber figures, every value linked to its source
+📊 A dataset of 54 OTT plans, 21 telecom bundles and 19 subscriber figures, every value linked to its source
 🔍 A dashboard that shows why the numbers disagree
 💰 A cost model in ₹ per month: paying yearly saves 38–69%
 👨‍👩‍👧 A family plan picker that finds the cheapest combination for your screens, languages and budget
