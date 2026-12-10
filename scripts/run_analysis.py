@@ -69,5 +69,13 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _print_as_utf8() -> None:
+    """A Windows console often uses a legacy code page (cp1252) that cannot print the rupee sign."""
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8")
+
+
 if __name__ == "__main__":
+    _print_as_utf8()
     sys.exit(main())

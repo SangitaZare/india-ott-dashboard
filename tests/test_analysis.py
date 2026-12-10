@@ -6,7 +6,10 @@ whose answers are easy to work out by hand, then checks every calculation.
 from __future__ import annotations
 
 import csv
+import os
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 from datetime import date
 from pathlib import Path
@@ -326,3 +329,16 @@ def test_real_data_builds_and_every_query_runs(tmp_path: Path) -> None:
 
 def test_run_analysis_reports_missing_database(tmp_path: Path) -> None:
     assert run_analysis_main(["--db", str(tmp_path / "missing.db")]) == 1
+
+
+def test_run_analysis_prints_rupee_signs_on_a_legacy_windows_console(tmp_path: Path) -> None:
+    """A Windows console often uses cp1252, which cannot print the rupee sign. The script must not crash."""
+    repo = Path(__file__).resolve().parent.parent
+    db = build(repo / "data", tmp_path / "ott.db")
+    result = subprocess.run(
+        [sys.executable, str(repo / "scripts" / "run_analysis.py"), "bundle_vs_separate", "--db", str(db)],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+    )
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")[-400:]
+    assert "₹".encode("utf-8") in result.stdout
